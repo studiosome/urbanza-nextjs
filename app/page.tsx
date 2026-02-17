@@ -1,65 +1,127 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+
+type Poi = {
+  id: string;
+  name: string;
+  category: string;
+  distanceM: number;
+  liked?: "up" | "down" | null;
+};
+
+function formatDistance(m: number) {
+  if (m < 1000) return `${Math.round(m)} m`;
+  const km = Math.round((m / 1000) * 10) / 10;
+  return `${km} km`;
+}
 
 export default function Home() {
+  const [pois, setPois] = useState<Poi[]>([
+    { id: "1", name: "Bar Centrale", category: "Caffè", distanceM: 180, liked: null },
+    { id: "2", name: "Museo Civico", category: "Museo", distanceM: 1250, liked: "up" },
+    { id: "3", name: "Parco della Villa", category: "Parco", distanceM: 620, liked: "down" },
+  ]);
+
+  const stats = useMemo(() => {
+    const up = pois.filter(p => p.liked === "up").length;
+    const down = pois.filter(p => p.liked === "down").length;
+    return { total: pois.length, up, down };
+  }, [pois]);
+
+  useEffect(() => {
+    // Aggancia Telegram WebApp (se presente) e “adatta” look&feel
+    const tg = (window as any)?.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      // facoltativo: tg.expand();
+      // facoltativo: tg.setHeaderColor(tg.themeParams?.bg_color || "#ffffff");
+    }
+  }, []);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen px-4 pb-24 pt-4">
+      {/* Top bar */}
+      <header className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-semibold leading-none">Nearby</h1>
+          <p className="text-sm text-muted-foreground">POI intorno a te</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <Button variant="secondary" className="rounded-full">
+          ⚙️
+        </Button>
+      </header>
+
+      {/* Hero card (stile wallet balance) */}
+      <Card className="mt-4 rounded-2xl">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm text-muted-foreground">Rilevati</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-end justify-between">
+            <div>
+              <div className="text-4xl font-semibold tracking-tight">{stats.total}</div>
+              <div className="mt-1 text-sm text-muted-foreground">
+                👍 {stats.up} · 👎 {stats.down}
+              </div>
+            </div>
+            <Badge className="rounded-full">Posizione attiva</Badge>
+          </div>
+
+          {/* Azioni rapide */}
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Button className="h-12 rounded-2xl">📍 Vicino a me</Button>
+            <Button variant="secondary" className="h-12 rounded-2xl">🗺️ Mappa</Button>
+            <Button variant="secondary" className="h-12 rounded-2xl">⭐ Preferiti</Button>
+            <Button variant="secondary" className="h-12 rounded-2xl">🕘 Storico</Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Lista “transazioni” */}
+      <section className="mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-base font-semibold">Recenti</h2>
+          <Button variant="ghost" className="rounded-full">Vedi tutti</Button>
         </div>
-      </main>
-    </div>
+
+        <Card className="rounded-2xl">
+          <CardContent className="p-0">
+            {pois.map((p, idx) => (
+              <div key={p.id}>
+                <button
+                  className="w-full px-4 py-3 text-left active:opacity-70"
+                  onClick={() => {
+                    // qui apri dettaglio POI (route /poi/[id] o modal)
+                    console.log("open", p.id);
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{p.name}</div>
+                      <div className="truncate text-sm text-muted-foreground">{p.category}</div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary" className="rounded-full">
+                        {formatDistance(p.distanceM)}
+                      </Badge>
+                      {p.liked === "up" && <span>👍</span>}
+                      {p.liked === "down" && <span>👎</span>}
+                    </div>
+                  </div>
+                </button>
+
+                {idx !== pois.length - 1 && <Separator />}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </section>
+    </main>
   );
 }
